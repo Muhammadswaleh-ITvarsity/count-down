@@ -1,0 +1,98 @@
+<style>
+  body { margin: 0; }
+  * { box-sizing: border-box; }
+  .wrap {
+    min-height: 600px;
+    background: #12979c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .card {
+    background: rgba(10,120,125,0.6);
+    border-radius: 20px;
+    padding: 28px 24px 24px;
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  #matrix {
+    display: grid;
+    gap: 4px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    transition: background 0.15s;
+  }
+  .dot.on { background: rgba(255,255,255,0.92); }
+  .dot.dim { background: rgba(255,255,255,0.35); }
+  #status {
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 1.55rem;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  #readout {
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.75);
+    letter-spacing: 3px;
+    min-height: 1.2rem;
+  }
+  .selectors {
+    display: flex;
+    gap: 8px;
+  }
+  .sel-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .sel-group select {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.95rem;
+    text-align: center;
+    cursor: pointer;
+    outline: none;
+    width: 72px;
+    appearance: none;
+  }
+  .sel-group select option { background: #0a7478; }
+  .btns {
+    display: flex;
+    gap: 16px;
+  }
+  .btn {
+    padding: 10px 26px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 50px;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.3); }
+  .btn:active { transform: scale(0.96); }
+</style>

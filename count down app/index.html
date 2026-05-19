@@ -1,0 +1,319 @@
+
+<style>
+  body { margin: 0; }
+  * { box-sizing: border-box; }
+  .wrap {
+    min-height: 600px;
+    background: #12979c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .card {
+    background: rgba(10,120,125,0.6);
+    border-radius: 20px;
+    padding: 28px 24px 24px;
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  #matrix {
+    display: grid;
+    gap: 4px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    transition: background 0.15s;
+  }
+  .dot.on { background: rgba(255,255,255,0.92); }
+  .dot.dim { background: rgba(255,255,255,0.35); }
+  #status {
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 1.55rem;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  #readout {
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.75);
+    letter-spacing: 3px;
+    min-height: 1.2rem;
+  }
+  .selectors {
+    display: flex;
+    gap: 8px;
+  }
+  .sel-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .sel-group select {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.95rem;
+    text-align: center;
+    cursor: pointer;
+    outline: none;
+    width: 72px;
+    appearance: none;
+  }
+  .sel-group select option { background: #0a7478; }
+  .btns {
+    display: flex;
+    gap: 16px;
+  }
+  .btn {
+    padding: 10px 26px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 50px;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.3); }
+  .btn:active { transform: scale(0.96); }
+</style>
+
+<div class="wrap">
+  <div class="card">
+    <div id="matrix"></div>
+    <div id="status">Ready!</div>
+    <div id="readout">00:00:00</div>
+    <div class="selectors">
+      <div class="sel-group">
+        <span>Hours</span>
+        <select id="sH"></select>
+      </div>
+      <div class="sel-group">
+        <span>Min</span>
+        <select id="sM"></select>
+      </div>
+      <div class="sel-group">
+        <span>Sec</span>
+        <select id="sS"></select>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btnStart">Start</button>
+      <button class="btn" id="btnCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var COLS = 23, ROWS = 9;
+var SEG_W = 3, SEG_H = 4;
+var GAP = 1;
+
+var DIGITS = {
+  '0': [1,1,1,1,0,1,1,0,1,1,0,1,1,1,1],
+  '1': [0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],
+  '2': [1,1,1,0,0,1,1,1,1,1,0,0,1,1,1],
+  '3': [1,1,1,0,0,1,1,1,1,0,0,1,1,1,1],
+  '4': [1,0,1,1,0,1,1,1,1,0,0,1,0,0,1],
+  '5': [1,1,1,1,0,0,1,1,1,0,0,1,1,1,1],
+  '6': [1,1,1,1,0,0,1,1,1,1,0,1,1,1,1],
+  '7': [1,1,1,0,0,1,0,0,1,0,0,1,0,0,1],
+  '8': [1,1,1,1,0,1,1,1,1,1,0,1,1,1,1],
+  '9': [1,1,1,1,0,1,1,1,1,0,0,1,1,1,1],
+  ':': [0,0,0,1,0,0,0,0,0,0,1,0,0,0,0]
+};
+
+var matrix = document.getElementById('matrix');
+matrix.style.gridTemplateColumns = 'repeat(' + COLS + ', 8px)';
+
+var cells = [];
+for (var r = 0; r < ROWS; r++) {
+  cells[r] = [];
+  for (var c = 0; c < COLS; c++) {
+    var d = document.createElement('div');
+    d.className = 'dot';
+    matrix.appendChild(d);
+    cells[r][c] = d;
+  }
+}
+
+function clearAll() {
+  for (var r = 0; r < ROWS; r++)
+    for (var c = 0; c < COLS; c++)
+      cells[r][c].className = 'dot';
+}
+
+function drawChar(ch, startCol) {
+  var bits = DIGITS[ch];
+  if (!bits) return;
+  var bw = (ch === ':') ? 1 : SEG_W;
+  var bh = SEG_H;
+  for (var i = 0; i < bits.length; i++) {
+    if (!bits[i]) continue;
+    var br = Math.floor(i / bw);
+    var bc = i % bw;
+    var row = br * Math.ceil(ROWS / bh);
+    var col = startCol + bc;
+    if (row < ROWS && col < COLS)
+      cells[row][col].className = 'dot on';
+  }
+}
+
+function drawString(str) {
+  clearAll();
+  var col = 0;
+  for (var i = 0; i < str.length; i++) {
+    var ch = str[i];
+    var w = (ch === ':') ? 1 : SEG_W;
+    drawChar(ch, col);
+    col += w + GAP;
+    if (col >= COLS) break;
+  }
+}
+
+function renderTime(h, m, s) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  var str = p(h) + ':' + p(m) + ':' + p(s);
+  drawLarge(h, m, s);
+  document.getElementById('readout').textContent = str;
+}
+
+function drawLarge(h, m, s) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  var str = p(h) + ':' + p(m) + ':' + p(s);
+  clearAll();
+  var layout = [
+    { ch: str[0], col: 0 },
+    { ch: str[1], col: 4 },
+    { ch: ':',   col: 8 },
+    { ch: str[3], col: 10 },
+    { ch: str[4], col: 14 },
+    { ch: ':',   col: 18 },
+    { ch: str[6], col: 20 }
+  ];
+
+  var seg7 = {
+    '0': [[0,0,0,1],[1,0,0,1],[0,1,0,0],[1,0,1,0],[0,0,1,1],[1,0,1,1],[0,1,1,1],[1,1,0,1],[1,1,1,0],[1,1,1,1]],
+  };
+
+  var S = {
+    '0': [1,1,1, 1,0,1, 0,0,0, 1,0,1, 1,1,1, 1,0,1, 1,0,1, 0,0,0, 1,0,1, 1,1,1],
+    '1': [0,0,1, 0,0,1, 0,0,0, 0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,0,0, 0,0,1, 0,0,1],
+    '2': [1,1,1, 0,0,1, 0,0,0, 0,1,1, 1,1,1, 1,1,0, 0,0,0, 0,0,0, 1,1,1, 1,1,1],
+    '3': [1,1,1, 0,0,1, 0,0,0, 0,1,1, 0,1,1, 0,0,1, 1,1,1, 0,0,0, 0,0,1, 1,1,1],
+    '4': [1,0,1, 1,0,1, 0,0,0, 1,1,1, 0,1,1, 0,0,1, 0,0,1, 0,0,0, 0,0,1, 0,0,1],
+    '5': [1,1,1, 1,0,0, 0,0,0, 1,1,0, 1,1,1, 0,0,1, 1,1,1, 0,0,0, 0,0,1, 1,1,1],
+    '6': [1,1,1, 1,0,0, 0,0,0, 1,1,0, 1,1,1, 1,0,1, 1,1,1, 0,0,0, 1,0,1, 1,1,1],
+    '7': [1,1,1, 0,0,1, 0,0,0, 0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,0,0, 0,0,1, 0,0,1],
+    '8': [1,1,1, 1,0,1, 0,0,0, 1,0,1, 1,1,1, 1,0,1, 1,1,1, 0,0,0, 1,0,1, 1,1,1],
+    '9': [1,1,1, 1,0,1, 0,0,0, 1,1,1, 0,1,1, 0,0,1, 1,1,1, 0,0,0, 0,0,1, 1,1,1]
+  };
+
+  layout.forEach(function(item) {
+    var ch = item.ch;
+    var sc = item.col;
+    if (ch === ':') {
+      if (2 < ROWS) cells[2][sc].className = 'dot on';
+      if (6 < ROWS) cells[6][sc].className = 'dot on';
+      return;
+    }
+    var bits = S[ch];
+    if (!bits) return;
+    for (var i = 0; i < bits.length; i++) {
+      if (!bits[i]) continue;
+      var row = Math.floor(i / 3);
+      var col = sc + (i % 3);
+      if (row < ROWS && col < COLS)
+        cells[row][col].className = 'dot on';
+    }
+  });
+}
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+function fill(el, max) {
+  for (var i = 0; i <= max; i++) {
+    var o = document.createElement('option');
+    o.value = i; o.text = pad(i);
+    el.appendChild(o);
+  }
+}
+fill(document.getElementById('sH'), 23);
+fill(document.getElementById('sM'), 60);
+fill(document.getElementById('sS'), 60);
+document.getElementById('sS').value = 10;
+
+renderTime(0, 0, 10);
+
+var tid = null, rem = 0, tot = 0;
+
+function startTimer() {
+  if (tid) { clearInterval(tid); tid = null; }
+  var h = +document.getElementById('sH').value;
+  var m = +document.getElementById('sM').value;
+  var s = +document.getElementById('sS').value;
+  tot = h*3600 + m*60 + s;
+  rem = tot;
+  if (!tot) { document.getElementById('status').textContent = 'Set a time!'; return; }
+  document.getElementById('status').textContent = 'Counting down\u2026';
+  renderTime(h, m, s);
+  tid = setInterval(function() {
+    rem--;
+    if (rem <= 0) {
+      clearInterval(tid); tid = null;
+      rem = 0;
+      renderTime(0,0,0);
+      document.getElementById('status').textContent = 'Done! \u2713';
+      return;
+    }
+    var rh = Math.floor(rem/3600);
+    var rm = Math.floor((rem%3600)/60);
+    var rs = rem%60;
+    renderTime(rh, rm, rs);
+  }, 1000);
+}
+
+function cancelTimer() {
+  if (tid) { clearInterval(tid); tid = null; }
+  rem = 0;
+  var h = +document.getElementById('sH').value;
+  var m = +document.getElementById('sM').value;
+  var s = +document.getElementById('sS').value;
+  document.getElementById('status').textContent = 'Ready!';
+  renderTime(h, m, s);
+}
+
+document.getElementById('btnStart').onclick = startTimer;
+document.getElementById('btnCancel').onclick = cancelTimer;
+
+['sH','sM','sS'].forEach(function(id) {
+  document.getElementById(id).onchange = function() {
+    if (!tid) {
+      var h = +document.getElementById('sH').value;
+      var m = +document.getElementById('sM').value;
+      var s = +document.getElementById('sS').value;
+      renderTime(h,m,s);
+    }
+  };
+});
+</script>
